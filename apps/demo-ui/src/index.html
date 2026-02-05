@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Starknet Autopay Demo</title>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap");
+
+      :root {
+        color-scheme: light;
+        --bg: #0c1116;
+        --surface: rgba(255, 255, 255, 0.08);
+        --surface-strong: rgba(255, 255, 255, 0.16);
+        --surface-soft: rgba(255, 255, 255, 0.04);
+        --text: #f5f6f7;
+        --muted: #a2a9b3;
+        --accent: #57f2b0;
+        --accent-2: #f5b95f;
+        --danger: #ff7d7d;
+        --stroke: rgba(255, 255, 255, 0.12);
+        --shadow: rgba(0, 0, 0, 0.5);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: "Space Grotesk", "Segoe UI", sans-serif;
+        background: radial-gradient(circle at 12% 20%, #1a2430 0%, transparent 55%),
+          radial-gradient(circle at 85% 15%, #2a1b3d 0%, transparent 50%),
+          radial-gradient(circle at 70% 80%, #1a3a2b 0%, transparent 60%),
+          var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+        display: flex;
+        align-items: stretch;
+        justify-content: center;
+        padding: 48px 24px 64px;
+      }
+
+      .page {
+        width: min(1100px, 100%);
+        display: flex;
+        flex-direction: column;
+        gap: 28px;
+      }
+
+      header {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .kicker {
+        text-transform: uppercase;
+        letter-spacing: 0.2em;
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(32px, 5vw, 48px);
+        line-height: 1.05;
+      }
+
+      .subtitle {
+        color: var(--muted);
+        font-size: 16px;
+        max-width: 640px;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 20px;
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--stroke);
+        border-radius: 20px;
+        padding: 22px;
+        backdrop-filter: blur(18px);
+        box-shadow: 0 25px 60px var(--shadow);
+      }
+
+      .card h2 {
+        margin: 0 0 12px;
+        font-size: 18px;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 14px;
+        border-radius: 999px;
+        background: var(--surface-strong);
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 8px;
+      }
+
+      .pill strong {
+        color: var(--text);
+        font-weight: 600;
+      }
+
+      .form {
+        display: grid;
+        gap: 14px;
+      }
+
+      label {
+        font-size: 13px;
+        color: var(--muted);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      input,
+      textarea {
+        background: var(--surface-soft);
+        border: 1px solid transparent;
+        color: var(--text);
+        padding: 10px 12px;
+        border-radius: 12px;
+        font-family: "IBM Plex Mono", "SFMono-Regular", monospace;
+        font-size: 13px;
+        transition: border 0.2s ease, box-shadow 0.2s ease;
+      }
+
+      input:focus,
+      textarea:focus {
+        outline: none;
+        border-color: rgba(87, 242, 176, 0.6);
+        box-shadow: 0 0 0 3px rgba(87, 242, 176, 0.15);
+      }
+
+      textarea {
+        resize: vertical;
+        min-height: 74px;
+      }
+
+      .actions {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+      }
+
+      button {
+        border: none;
+        background: linear-gradient(120deg, var(--accent), #7edcf7);
+        color: #0c1116;
+        padding: 12px 18px;
+        border-radius: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+      }
+
+      button:disabled {
+        cursor: not-allowed;
+        opacity: 0.6;
+      }
+
+      button:hover:not(:disabled) {
+        transform: translateY(-1px);
+        box-shadow: 0 8px 20px rgba(87, 242, 176, 0.25);
+      }
+
+      .ghost {
+        background: transparent;
+        color: var(--muted);
+        border: 1px solid var(--stroke);
+      }
+
+      .log {
+        display: grid;
+        gap: 10px;
+        max-height: 360px;
+        overflow: auto;
+        padding-right: 4px;
+      }
+
+      .log-item {
+        background: var(--surface-soft);
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid transparent;
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 12px;
+      }
+
+      .log-item.log {
+        border-color: rgba(255, 255, 255, 0.08);
+      }
+
+      .log-item.result {
+        border-color: rgba(87, 242, 176, 0.6);
+        background: rgba(87, 242, 176, 0.12);
+      }
+
+      .log-item.error {
+        border-color: rgba(255, 125, 125, 0.6);
+        background: rgba(255, 125, 125, 0.12);
+        color: #ffdede;
+      }
+
+      .meta {
+        display: grid;
+        gap: 8px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .meta span {
+        color: var(--text);
+      }
+
+      .footer {
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      @media (max-width: 720px) {
+        body {
+          padding: 32px 16px 48px;
+        }
+
+        .actions {
+          flex-direction: column;
+          align-items: stretch;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header>
+        <div class="kicker">Autopay Agent</div>
+        <h1>Sepolia Autopay + Swap Demo</h1>
+        <div class="subtitle">
+          Run the MCP-driven autopay flow against Sepolia. The agent checks ETH, swaps
+          USDC via AVNU if needed, then transfers ETH.
+        </div>
+      </header>
+
+      <section class="grid">
+        <div class="card">
+          <h2>Run Settings</h2>
+          <div class="form">
+            <label>
+              Recipient Address
+              <input id="recipient" placeholder="0x..." />
+            </label>
+            <label>
+              Transfer Amount (ETH)
+              <input id="transferAmount" placeholder="0.10" />
+            </label>
+            <label>
+              Max Spend (ETH)
+              <input id="maxSpend" placeholder="0.20" />
+            </label>
+            <label>
+              Allowlist (comma separated)
+              <textarea id="allowlist" placeholder="0xabc...,0xdef..."></textarea>
+            </label>
+          </div>
+          <div class="actions" style="margin-top: 16px;">
+            <button id="run">Run Autopay</button>
+            <button id="clear" class="ghost">Clear Log</button>
+          </div>
+          <div class="pill" id="status">Status: <strong>Idle</strong></div>
+        </div>
+
+        <div class="card">
+          <h2>Live Log</h2>
+          <div class="log" id="log"></div>
+        </div>
+      </section>
+
+      <section class="grid">
+        <div class="card">
+          <h2>Config Snapshot</h2>
+          <div class="meta" id="config"></div>
+        </div>
+        <div class="card">
+          <h2>Notes</h2>
+          <div class="meta">
+            <div>Network: <span>Starknet Sepolia</span></div>
+            <div>Swap Route: <span>AVNU / USDC -> ETH</span></div>
+            <div>Mode: <span id="mode">mock</span></div>
+            <div class="footer">Set env vars in <code>.env</code> or export them before running.</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      const logEl = document.getElementById("log");
+      const statusEl = document.getElementById("status");
+      const configEl = document.getElementById("config");
+      const modeEl = document.getElementById("mode");
+      const runButton = document.getElementById("run");
+      const clearButton = document.getElementById("clear");
+
+      const inputs = {
+        recipient: document.getElementById("recipient"),
+        transferAmount: document.getElementById("transferAmount"),
+        maxSpend: document.getElementById("maxSpend"),
+        allowlist: document.getElementById("allowlist")
+      };
+
+      let running = false;
+
+      const setStatus = (text, tone) => {
+        statusEl.innerHTML = `Status: <strong>${text}</strong>`;
+        statusEl.style.background = tone === "error" ? "rgba(255,125,125,0.2)" : "var(--surface-strong)";
+      };
+
+      const appendLog = (text, type = "log") => {
+        const item = document.createElement("div");
+        item.className = `log-item ${type}`;
+        item.textContent = text;
+        logEl.appendChild(item);
+        logEl.scrollTop = logEl.scrollHeight;
+      };
+
+      const clearLog = () => {
+        logEl.innerHTML = "";
+      };
+
+      const parseAllowlist = (value) =>
+        value
+          .split(",")
+          .map((entry) => entry.trim())
+          .filter(Boolean);
+
+      async function loadConfig() {
+        const response = await fetch("/api/config");
+        const config = await response.json();
+
+        inputs.recipient.value = config.defaultRecipient || "";
+        inputs.transferAmount.value = config.defaultTransferAmountEth || "0.10";
+        inputs.maxSpend.value = config.defaultMaxSpendEth || "0.20";
+        inputs.allowlist.value = (config.allowlist || []).join(",");
+
+        modeEl.textContent = config.mode || "mock";
+
+        configEl.innerHTML = "";
+        const rows = [
+          ["Sender", config.sender || "(unset)"],
+          ["MCP URL", config.mcpUrl || "(unset)"],
+          ["Swap", `${config.swapFromSymbol} -> ${config.swapToSymbol}`]
+        ];
+
+        rows.forEach(([label, value]) => {
+          const row = document.createElement("div");
+          row.innerHTML = `${label}: <span>${value}</span>`;
+          configEl.appendChild(row);
+        });
+      }
+
+      async function runAutopay() {
+        if (running) return;
+        running = true;
+        runButton.disabled = true;
+        setStatus("Running", "ok");
+        clearLog();
+
+        const payload = {
+          recipient: inputs.recipient.value.trim(),
+          transferAmountEth: inputs.transferAmount.value.trim(),
+          maxSpendEth: inputs.maxSpend.value.trim(),
+          allowlist: parseAllowlist(inputs.allowlist.value)
+        };
+
+        try {
+          const response = await fetch("/api/run", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok || !response.body) {
+            throw new Error("Failed to start autopay run.");
+          }
+
+          const reader = response.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = "";
+
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+
+            let lines = buffer.split("\n");
+            buffer = lines.pop() || "";
+            for (const line of lines) {
+              if (!line.trim()) continue;
+              try {
+                const message = JSON.parse(line);
+                if (message.type === "log") {
+                  appendLog(message.line, "log");
+                } else if (message.type === "result") {
+                  appendLog(`Result tx_hash=${message.txHash}`, "result");
+                  setStatus("Done", "ok");
+                } else if (message.type === "error") {
+                  appendLog(message.message, "error");
+                  setStatus("Error", "error");
+                }
+              } catch (error) {
+                appendLog(`Parse error: ${error}`, "error");
+              }
+            }
+          }
+        } catch (error) {
+          appendLog(String(error), "error");
+          setStatus("Error", "error");
+        } finally {
+          running = false;
+          runButton.disabled = false;
+        }
+      }
+
+      runButton.addEventListener("click", runAutopay);
+      clearButton.addEventListener("click", clearLog);
+      loadConfig().catch((error) => appendLog(String(error), "error"));
+    </script>
+  </body>
+</html>

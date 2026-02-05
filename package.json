@@ -1,13 +1,20 @@
 {
   "name": "chat2chain-starknet-demo",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "private": true,
+  "type": "module",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev:mcp": "tsx apps/mcp-server/src/index.ts",
+    "agent:run": "tsx apps/agent/src/index.ts",
+    "dev:demo": "tsx apps/demo-ui/src/server.ts"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "packageManager": "pnpm@10.27.0"
+  "devDependencies": {
+    "@types/node": "^20.11.30",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3"
+  },
+  "packageManager": "pnpm@10.27.0",
+  "dependencies": {
+    "starknet": "^9.2.1"
+  }
 }
